@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner personal workspace identity, integration status, Psyche Archetype, and Soul Profile synthesis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "username": { "type": "string", "description": "Owner chosen workspace handle." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether the 5-step onboarding and initial analysis finished." },
+        "spotifyConnected": { "type": "boolean" },
+        "spotifyDisplayName": { "type": "string" },
+        "spotifyDataSource": { "type": "string", "enum": ["NONE", "API", "EXTENDED_HISTORY", "BOTH"] },
+        "spotifyLastSyncLabel": { "type": "string" },
+        "pinterestConnected": { "type": "boolean" },
+        "pinterestDisplayName": { "type": "string" },
+        "pinterestDataSource": { "type": "string", "enum": ["NONE", "API", "MANUAL_IMPORT", "BOTH"] },
+        "pinterestLastSyncLabel": { "type": "string" },
+        "archetypeName": { "type": "string" },
+        "archetypeTagline": { "type": "string" },
+        "archetypeProvisional": { "type": "boolean" },
+        "archetypeSummary": { "type": "string" },
+        "archetypeMusicalIdentity": { "type": "string" },
+        "archetypeVisualIdentity": { "type": "string" },
+        "archetypeThemes": { "type": "array" },
+        "archetypeContradictions": { "type": "array" },
+        "archetypeEvidence": { "type": "array" },
+        "archetypeMissingDataNote": { "type": "string" },
+        "soulMusicalGenres": { "type": "array" },
+        "soulEmotionalAtmosphere": { "type": "string" },
+        "soulLyricalThemes": { "type": "array" },
+        "soulVisualAesthetics": { "type": "array" },
+        "soulColorPalette": { "type": "array" },
+        "soulVisualSubjects": { "type": "array" },
+        "soulOverlaps": { "type": "string" },
+        "soulEvolutionNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "username", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Persistent Psyche AI conversation thread.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "preview": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "pinned": { "type": "boolean" },
+        "topicTags": { "type": "array" },
+        "referencedSources": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "preview", "messageCount", "pinned", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a Psyche AI conversation.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "sequence": { "type": "integer" },
+        "evidenceSources": { "type": "array" },
+        "recalledMemoryIds": { "type": "array" },
+        "recalledConversationTitles": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["role", "content", "sequence", "createdAt"]
+    },
+    "PsycheMemory": {
+      "title": "PsycheMemory",
+      "description": "Structured personal memory entry with strict provenance and owner control.",
+      "type": "object",
+      "properties": {
+        "statement": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["EXPLICIT_USER", "SPOTIFY_EVIDENCE", "PINTEREST_EVIDENCE", "QUOTE_EVIDENCE", "AI_INTERPRETATION"] },
+        "category": { "type": "string" },
+        "confidence": { "type": "string" },
+        "superseded": { "type": "boolean" },
+        "sourceDetail": { "type": "string" },
+        "correctionNote": { "type": "string" },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["statement", "sourceType", "category", "confidence", "superseded", "createdAt", "updatedAt"]
+    },
+    "SavedQuote": {
+      "title": "SavedQuote",
+      "description": "Owner personal quote library entry.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "author": { "type": "string" },
+        "originType": { "type": "string" },
+        "originTitle": { "type": "string" },
+        "personalNote": { "type": "string" },
+        "category": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["text", "author", "originType", "originTitle", "personalNote", "category", "favorite", "tags", "createdAt", "updatedAt"]
+    },
+    "SpotifyItem": {
+      "title": "SpotifyItem",
+      "description": "Stored Spotify API item or aggregated Extended Streaming History record.",
+      "type": "object",
+      "properties": {
+        "itemType": { "type": "string", "enum": ["ARTIST", "TRACK", "ALBUM", "PLAYLIST", "STREAM_STAT"] },
+        "name": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "dataSource": { "type": "string", "enum": ["SPOTIFY_API", "EXTENDED_HISTORY", "MANUAL"] },
+        "playCount": { "type": "integer" },
+        "totalMsPlayed": { "type": "integer" },
+        "spotifyId": { "type": "string" },
+        "albumName": { "type": "string" },
+        "genres": { "type": "array" },
+        "imageUrl": { "type": "string" },
+        "periodLabel": { "type": "string" },
+        "popularity": { "type": "integer" },
+        "lastPlayedAtLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["itemType", "name", "subtitle", "dataSource", "playCount", "totalMsPlayed", "createdAt", "updatedAt"]
+    },
+    "PinterestBoard": {
+      "title": "PinterestBoard",
+      "description": "Pinterest visual board metadata and aesthetic analysis.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "dataSource": { "type": "string", "enum": ["PINTEREST_API", "IMPORTED", "MANUAL"] },
+        "pinCount": { "type": "integer" },
+        "pinterestId": { "type": "string" },
+        "coverImageUrl": { "type": "string" },
+        "aestheticTags": { "type": "array" },
+        "dominantColors": { "type": "array" },
+        "aiAnalysis": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "description", "dataSource", "pinCount", "createdAt", "updatedAt"]
+    },
+    "PinterestPin": {
+      "title": "PinterestPin",
+      "description": "Individual saved visual pin linked to a Pinterest board.",
+      "type": "object",
+      "properties": {
+        "boardId": { "type": "string" },
+        "boardName": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dataSource": { "type": "string", "enum": ["PINTEREST_API", "IMPORTED", "MANUAL"] },
+        "pinterestId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "dominantColor": { "type": "string" },
+        "subjects": { "type": "array" },
+        "aestheticCategory": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["boardId", "boardName", "title", "description", "dataSource", "createdAt", "updatedAt"]
+    },
+    "ObsessionRecommendation": {
+      "title": "ObsessionRecommendation",
+      "description": "Personalized music discovery entry with evidence rationale and owner feedback.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "artist": { "type": "string" },
+        "recType": { "type": "string", "enum": ["ARTIST", "SONG", "ALBUM"] },
+        "promptMode": { "type": "string" },
+        "rationale": { "type": "string" },
+        "evidenceBasis": { "type": "array" },
+        "feedback": { "type": "string", "enum": ["NONE", "LIKED", "DISLIKED", "SAVED", "PLAYED"] },
+        "atmosphere": { "type": "string" },
+        "matchedBoardOrQuote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "artist", "recType", "promptMode", "rationale", "evidenceBasis", "feedback", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace identity, archetype, and Soul Profile document."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Persistent Psyche AI conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered messages within a Psyche AI conversation."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/PsycheMemory" },
+      "description": "Owner-controlled persistent AI memory entries."
+    },
+    "/users/{userId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/SavedQuote" },
+      "description": "Personal quote library entries."
+    },
+    "/users/{userId}/spotify_items/{itemId}": {
+      "schema": { "$ref": "#/entities/SpotifyItem" },
+      "description": "Spotify API items and aggregated Extended Streaming History records."
+    },
+    "/users/{userId}/pinterest_boards/{boardId}": {
+      "schema": { "$ref": "#/entities/PinterestBoard" },
+      "description": "Pinterest visual boards and analyses."
+    },
+    "/users/{userId}/pinterest_pins/{pinId}": {
+      "schema": { "$ref": "#/entities/PinterestPin" },
+      "description": "Saved Pinterest pins."
+    },
+    "/users/{userId}/recommendations/{recId}": {
+      "schema": { "$ref": "#/entities/ObsessionRecommendation" },
+      "description": "Obsession Engine music recommendations and feedback history."
+    }
+  }
+}

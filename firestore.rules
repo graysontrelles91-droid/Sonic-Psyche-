@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptionalStringList(data, key, maxLen) {
+      return !(key in data) || isValidStringList(data[key], maxLen);
+    }
+
+    // 1. UserProfile validation
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+             data.onboardingCompleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalBool(data, 'spotifyConnected') &&
+             isOptionalString(data, 'spotifyDisplayName', 100) &&
+             (!('spotifyDataSource' in data) || data.spotifyDataSource in ['NONE', 'API', 'EXTENDED_HISTORY', 'BOTH']) &&
+             isOptionalString(data, 'spotifyLastSyncLabel', 60) &&
+             isOptionalBool(data, 'pinterestConnected') &&
+             isOptionalString(data, 'pinterestDisplayName', 100) &&
+             (!('pinterestDataSource' in data) || data.pinterestDataSource in ['NONE', 'API', 'MANUAL_IMPORT', 'BOTH']) &&
+             isOptionalString(data, 'pinterestLastSyncLabel', 60) &&
+             isOptionalString(data, 'archetypeName', 120) &&
+             isOptionalString(data, 'archetypeTagline', 280) &&
+             isOptionalBool(data, 'archetypeProvisional') &&
+             isOptionalString(data, 'archetypeSummary', 3000) &&
+             isOptionalString(data, 'archetypeMusicalIdentity', 2000) &&
+             isOptionalString(data, 'archetypeVisualIdentity', 2000) &&
+             isOptionalStringList(data, 'archetypeThemes', 20) &&
+             isOptionalStringList(data, 'archetypeContradictions', 12) &&
+             isOptionalStringList(data, 'archetypeEvidence', 20) &&
+             isOptionalString(data, 'archetypeMissingDataNote', 1000) &&
+             isOptionalStringList(data, 'soulMusicalGenres', 20) &&
+             isOptionalString(data, 'soulEmotionalAtmosphere', 1500) &&
+             isOptionalStringList(data, 'soulLyricalThemes', 15) &&
+             isOptionalStringList(data, 'soulVisualAesthetics', 20) &&
+             isOptionalStringList(data, 'soulColorPalette', 12) &&
+             isOptionalStringList(data, 'soulVisualSubjects', 20) &&
+             isOptionalString(data, 'soulOverlaps', 2000) &&
+             isOptionalString(data, 'soulEvolutionNote', 1500);
+    }
+
+    // 2. Conversation validation
+    function isValidConversation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.preview is string && data.preview.size() <= 500 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalStringList(data, 'topicTags', 10) &&
+             isOptionalStringList(data, 'referencedSources', 10);
+    }
+
+    // 3. ChatMessage validation
+    function isValidChatMessage(data) {
+      return data.role in ['user', 'assistant'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+             data.sequence is int && data.sequence >= 0 && data.sequence <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             isOptionalStringList(data, 'evidenceSources', 15) &&
+             isOptionalStringList(data, 'recalledMemoryIds', 20) &&
+             isOptionalStringList(data, 'recalledConversationTitles', 10);
+    }
+
+    // 4. PsycheMemory validation
+    function isValidPsycheMemory(data) {
+      return data.statement is string && data.statement.size() >= 1 && data.statement.size() <= 1500 &&
+             data.sourceType in ['EXPLICIT_USER', 'SPOTIFY_EVIDENCE', 'PINTEREST_EVIDENCE', 'QUOTE_EVIDENCE', 'AI_INTERPRETATION'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.confidence is string && data.confidence.size() >= 1 && data.confidence.size() <= 30 &&
+             data.superseded is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalString(data, 'sourceDetail', 300) &&
+             isOptionalString(data, 'correctionNote', 1000) &&
+             isOptionalStringList(data, 'tags', 12);
+    }
+
+    // 5. SavedQuote validation
+    function isValidSavedQuote(data) {
+      return data.text is string && data.text.size() >= 1 && data.text.size() <= 2500 &&
+             data.author is string && data.author.size() >= 1 && data.author.size() <= 160 &&
+             data.originType is string && data.originType.size() >= 1 && data.originType.size() <= 40 &&
+             data.originTitle is string && data.originTitle.size() <= 200 &&
+             data.personalNote is string && data.personalNote.size() <= 1500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.favorite is bool &&
+             isValidStringList(data.tags, 12) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 6. SpotifyItem validation
+    function isValidSpotifyItem(data) {
+      return data.itemType in ['ARTIST', 'TRACK', 'ALBUM', 'PLAYLIST', 'STREAM_STAT'] &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 250 &&
+             data.subtitle is string && data.subtitle.size() <= 250 &&
+             data.dataSource in ['SPOTIFY_API', 'EXTENDED_HISTORY', 'MANUAL'] &&
+             data.playCount is int && data.playCount >= 0 &&
+             data.totalMsPlayed is int && data.totalMsPlayed >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalString(data, 'spotifyId', 120) &&
+             isOptionalString(data, 'albumName', 250) &&
+             isOptionalStringList(data, 'genres', 15) &&
+             isOptionalString(data, 'imageUrl', 600) &&
+             isOptionalString(data, 'periodLabel', 60) &&
+             (!('popularity' in data) || (data.popularity is int && data.popularity >= 0 && data.popularity <= 100)) &&
+             isOptionalString(data, 'lastPlayedAtLabel', 60);
+    }
+
+    // 7. PinterestBoard validation
+    function isValidPinterestBoard(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.dataSource in ['PINTEREST_API', 'IMPORTED', 'MANUAL'] &&
+             data.pinCount is int && data.pinCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalString(data, 'pinterestId', 120) &&
+             isOptionalString(data, 'coverImageUrl', 600) &&
+             isOptionalStringList(data, 'aestheticTags', 15) &&
+             isOptionalStringList(data, 'dominantColors', 10) &&
+             isOptionalString(data, 'aiAnalysis', 2000);
+    }
+
+    // 8. PinterestPin validation
+    function isValidPinterestPin(data) {
+      return data.boardId is string && data.boardId.size() >= 1 && data.boardId.size() <= 128 &&
+             data.boardName is string && data.boardName.size() <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 250 &&
+             data.description is string && data.description.size() <= 1500 &&
+             data.dataSource in ['PINTEREST_API', 'IMPORTED', 'MANUAL'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalString(data, 'pinterestId', 120) &&
+             isOptionalString(data, 'imageUrl', 600) &&
+             isOptionalString(data, 'dominantColor', 20) &&
+             isOptionalStringList(data, 'subjects', 12) &&
+             isOptionalString(data, 'aestheticCategory', 80);
+    }
+
+    // 9. ObsessionRecommendation validation
+    function isValidRecommendation(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 200 &&
+             data.recType in ['ARTIST', 'SONG', 'ALBUM'] &&
+             data.promptMode is string && data.promptMode.size() >= 1 && data.promptMode.size() <= 80 &&
+             data.rationale is string && data.rationale.size() >= 1 && data.rationale.size() <= 2000 &&
+             isValidStringList(data.evidenceBasis, 10) &&
+             data.feedback in ['NONE', 'LIKED', 'DISLIKED', 'SAVED', 'PLAYED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             isOptionalString(data, 'atmosphere', 120) &&
+             isOptionalString(data, 'matchedBoardOrQuote', 250);
+    }
+
+    // User Workspace Document
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'username', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'onboardingCompleted',
+                         'spotifyConnected', 'spotifyDisplayName', 'spotifyDataSource', 'spotifyLastSyncLabel',
+                         'pinterestConnected', 'pinterestDisplayName', 'pinterestDataSource', 'pinterestLastSyncLabel',
+                         'archetypeName', 'archetypeTagline', 'archetypeProvisional', 'archetypeSummary',
+                         'archetypeMusicalIdentity', 'archetypeVisualIdentity', 'archetypeThemes',
+                         'archetypeContradictions', 'archetypeEvidence', 'archetypeMissingDataNote',
+                         'soulMusicalGenres', 'soulEmotionalAtmosphere', 'soulLyricalThemes',
+                         'soulVisualAesthetics', 'soulColorPalette', 'soulVisualSubjects',
+                         'soulOverlaps', 'soulEvolutionNote',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'username', 'onboardingCompleted',
+                         'spotifyConnected', 'spotifyDisplayName', 'spotifyDataSource', 'spotifyLastSyncLabel',
+                         'pinterestConnected', 'pinterestDisplayName', 'pinterestDataSource', 'pinterestLastSyncLabel',
+                         'archetypeName', 'archetypeTagline', 'archetypeProvisional', 'archetypeSummary',
+                         'archetypeMusicalIdentity', 'archetypeVisualIdentity', 'archetypeThemes',
+                         'archetypeContradictions', 'archetypeEvidence', 'archetypeMissingDataNote',
+                         'soulMusicalGenres', 'soulEmotionalAtmosphere', 'soulLyricalThemes',
+                         'soulVisualAesthetics', 'soulColorPalette', 'soulVisualSubjects',
+                         'soulOverlaps', 'soulEvolutionNote',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Conversations subcollection
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['title', 'preview', 'messageCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'preview', 'messageCount', 'pinned', 'topicTags', 'referencedSources', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'preview', 'messageCount', 'pinned', 'topicTags', 'referencedSources', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // Messages subcollection (append-only or delete with parent)
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['role', 'content', 'sequence', 'createdAt']) &&
+                           incoming().keys().hasOnly(['role', 'content', 'sequence', 'evidenceSources', 'recalledMemoryIds', 'recalledConversationTitles', 'createdAt']) &&
+                           isValidChatMessage(incoming());
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      // Memories subcollection
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['statement', 'sourceType', 'category', 'confidence', 'superseded', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['statement', 'sourceType', 'category', 'confidence', 'superseded', 'sourceDetail', 'correctionNote', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidPsycheMemory(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidPsycheMemory(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['statement', 'sourceType', 'category', 'confidence', 'superseded', 'sourceDetail', 'correctionNote', 'tags', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // Quotes subcollection
+      match /quotes/{quoteId} {
+        allow get: if isOwner(userId) && isValidId(quoteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(quoteId) &&
+                         incoming().keys().hasAll(['text', 'author', 'originType', 'originTitle', 'personalNote', 'category', 'favorite', 'tags', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['text', 'author', 'originType', 'originTitle', 'personalNote', 'category', 'favorite', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidSavedQuote(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(quoteId) &&
+                         isValidSavedQuote(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'author', 'originType', 'originTitle', 'personalNote', 'category', 'favorite', 'tags', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(quoteId);
+      }
+
+      // Spotify Items subcollection
+      match /spotify_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['itemType', 'name', 'subtitle', 'dataSource', 'playCount', 'totalMsPlayed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['itemType', 'name', 'subtitle', 'dataSource', 'playCount', 'totalMsPlayed', 'spotifyId', 'albumName', 'genres', 'imageUrl', 'periodLabel', 'popularity', 'lastPlayedAtLabel', 'createdAt', 'updatedAt']) &&
+                         isValidSpotifyItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidSpotifyItem(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'dataSource', 'playCount', 'totalMsPlayed', 'spotifyId', 'albumName', 'genres', 'imageUrl', 'periodLabel', 'popularity', 'lastPlayedAtLabel', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // Pinterest Boards subcollection
+      match /pinterest_boards/{boardId} {
+        allow get: if isOwner(userId) && isValidId(boardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(boardId) &&
+                         incoming().keys().hasAll(['name', 'description', 'dataSource', 'pinCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'description', 'dataSource', 'pinCount', 'pinterestId', 'coverImageUrl', 'aestheticTags', 'dominantColors', 'aiAnalysis', 'createdAt', 'updatedAt']) &&
+                         isValidPinterestBoard(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(boardId) &&
+                         isValidPinterestBoard(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'dataSource', 'pinCount', 'pinterestId', 'coverImageUrl', 'aestheticTags', 'dominantColors', 'aiAnalysis', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(boardId);
+      }
+
+      // Pinterest Pins subcollection
+      match /pinterest_pins/{pinId} {
+        allow get: if isOwner(userId) && isValidId(pinId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(pinId) &&
+                         incoming().keys().hasAll(['boardId', 'boardName', 'title', 'description', 'dataSource', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['boardId', 'boardName', 'title', 'description', 'dataSource', 'pinterestId', 'imageUrl', 'dominantColor', 'subjects', 'aestheticCategory', 'createdAt', 'updatedAt']) &&
+                         isValidPinterestPin(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(pinId) &&
+                         isValidPinterestPin(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['boardId', 'boardName', 'title', 'description', 'dataSource', 'pinterestId', 'imageUrl', 'dominantColor', 'subjects', 'aestheticCategory', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(pinId);
+      }
+
+      // Obsession Engine Recommendations subcollection
+      match /recommendations/{recId} {
+        allow get: if isOwner(userId) && isValidId(recId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recId) &&
+                         incoming().keys().hasAll(['title', 'artist', 'recType', 'promptMode', 'rationale', 'evidenceBasis', 'feedback', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'artist', 'recType', 'promptMode', 'rationale', 'evidenceBasis', 'feedback', 'atmosphere', 'matchedBoardOrQuote', 'createdAt', 'updatedAt']) &&
+                         isValidRecommendation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recId) &&
+                         isValidRecommendation(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['feedback', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recId);
+      }
+    }
+  }
+}

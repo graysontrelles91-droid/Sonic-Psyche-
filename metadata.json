@@ -1,0 +1,6 @@
+{
+  "name": "Sonic Psyche",
+  "description": "A private personal AI intelligence ecosystem connecting Spotify listening forensics, Pinterest visual aesthetics, saved quotes, and persistent conversational memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

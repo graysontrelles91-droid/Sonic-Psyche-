@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SONIC PSYCHE</title>
+  <meta name="description" content="Privacy Policy for the Sonic Psyche personal AI Android application." />
+  <style>
+    :root {
+      --bg: #100D16;
+      --surface: rgba(33, 25, 42, 0.78);
+      --lavender: #D9B1F4;
+      --pink: #D9A9C8;
+      --text: #EDEAF2;
+      --muted: #B6AEC4;
+      --border: rgba(217, 177, 244, 0.24);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top, #21192A 0%, #100D16 62%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 56px 24px 80px;
+    }
+    .back {
+      display: inline-block;
+      color: var(--lavender);
+      text-decoration: none;
+      font-size: 0.88rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 500;
+      color: var(--text);
+    }
+    .updated {
+      color: var(--pink);
+      font-size: 0.9rem;
+      margin-top: 6px;
+      margin-bottom: 28px;
+    }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.22rem;
+      font-weight: 500;
+      color: var(--lavender);
+      margin-bottom: 10px;
+    }
+    p, li {
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    ul {
+      margin-top: 8px;
+      padding-left: 20px;
+    }
+    li { margin-bottom: 6px; }
+    footer {
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <a class="back" href="./index.html">&larr; Back to Sonic Psyche</a>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Effective Date: December 17, 2026</p>
+
+    <div class="section">
+      <h2>1. Overview</h2>
+      <p>
+        Sonic Psyche ("the App") is a private, single-user personal intelligence Android application designed for its
+        authenticated owner. The App has no public social feeds, public user profiles, advertising SDKs, or third-party
+        data resale.
+      </p>
+    </div>
+
+    <div class="section">
+      <h2>2. Information We Access and Store</h2>
+      <p>Depending on the features you choose to use, the App stores the following data inside your private Firebase Firestore workspace:</p>
+      <ul>
+        <li><strong>Account Identity:</strong> Your Google Sign-In user identifier (UID) and the personal workspace username you choose during onboarding.</li>
+        <li><strong>Spotify Data (Optional):</strong> If you authorize Spotify via OAuth (PKCE) or import Spotify Extended Streaming History JSON files, the App stores your top artists, top tracks, playlists, recent listening records, genres, and imported streaming statistics.</li>
+        <li><strong>Pinterest Data (Optional):</strong> If you authorize Pinterest or import Pinterest JSON/CSV exports or manually add visual entries, the App stores board names, descriptions, pin titles, image URLs, aesthetic tags, and color palettes.</li>
+        <li><strong>Personal Archives:</strong> Saved quotes, personal notes, Psyche AI conversation threads, generated music discovery recommendations, and explicit or AI-extracted memory entries.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>3. How Your Data Is Used</h2>
+      <ul>
+        <li>To compute personal listening forensics and visual aesthetic summaries exclusively for you.</li>
+        <li>To provide personalized responses, cross-platform creative synthesis, and music discovery via Firebase AI Logic (Gemini).</li>
+        <li>To maintain searchable conversation archives and owner-editable persistent memories with transparent source labels.</li>
+      </ul>
+      <p style="margin-top: 10px;">
+        Your data is never sold, rented, or shared with advertisers or external marketing networks.
+      </p>
+    </div>
+
+    <div class="section">
+      <h2>4. Third-Party Services</h2>
+      <p>The App connects only to services required for its core features or explicitly authorized by you:</p>
+      <ul>
+        <li><strong>Google Firebase (Authentication, Firestore, App Check, AI Logic):</strong> Secures your private workspace and processes AI analysis requests.</li>
+        <li><strong>Spotify Web API (Optional):</strong> Accessed strictly with read-only permissions you grant via Spotify OAuth.</li>
+        <li><strong>Pinterest API (Optional):</strong> Accessed only if you initiate Pinterest OAuth with read-only board and pin scopes.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>5. Security &amp; Access Controls</h2>
+      <p>
+        All Firestore documents are scoped to your authenticated user ID and enforced by server-side security rules that
+        deny unauthenticated or cross-account access. Spotify OAuth uses PKCE without storing client secrets on your device.
+      </p>
+    </div>
+
+    <div class="section">
+      <h2>6. Your Rights &amp; Data Deletion</h2>
+      <p>You maintain complete ownership and control over your data directly inside the App:</p>
+      <ul>
+        <li>View, edit, correct, or permanently delete individual memories, quotes, boards, pins, Spotify records, and conversation threads at any time.</li>
+        <li>Export your memories as JSON or export conversation transcripts.</li>
+        <li>Disconnect Spotify and clear synced or imported Spotify data from the Spotify department.</li>
+        <li>Clear all conversation history from the Memory Center.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>7. Contact</h2>
+      <p>
+        Sonic Psyche is operated as a private personal application. For privacy questions or data removal requests,
+        contact the application owner via the repository hosting this policy.
+      </p>
+    </div>
+
+    <footer>
+      &copy; 2026 Sonic Psyche — The Science of Your Sound.
+    </footer>
+  </main>
+</body>
+</html>
